@@ -1,0 +1,217 @@
+# TenantResourcePolicy CRD (PoC)
+# Defines per-tenant GPU resource policies for Capsule and policy controllers.
+# Covers tenant mapping, quotas, priority, borrowing, isolation and status.
+# The controller validates tenant identity and synchronizes GPU request limits.
+# Physical GPU reservations and isolation are not enforced by this CRD.
+# API group and field names are provisional.
+
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+
+metadata:
+  name: tenantresourcepolicies.mti.gpu-poc.local
+
+spec:
+  group: mti.gpu-poc.local
+  scope: Cluster
+
+  names:
+    kind: TenantResourcePolicy
+    plural: tenantresourcepolicies
+    singular: tenantresourcepolicy
+    shortNames:
+      - trp
+
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+
+      # Separate policy inputs from observed status.
+      subresources:
+        status: {}
+
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+
+          properties:
+            spec:
+              type: object
+              required:
+                - tenantRef
+                - gpuQuota
+
+              properties:
+
+                # 1. Tenant identity and mapping
+                # The controller validates the Capsule tenant UID.
+
+                tenantRef:
+                  type: object
+                  required:
+                    - name
+                    - uid
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                    uid:
+                      type: string
+                      minLength: 1
+
+                # Tenant namespaces; membership is validated against Capsule.
+                namespaceRefs:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+
+                # 2. Optional Kueue references
+                # Queue validation and quota accounting are not implemented here.
+                queueRef:
+                  type: object
+                  properties:
+                    localQueue:
+                      type: string
+                    clusterQueue:
+                      type: string
+                    resourceFlavor:
+                      type: string
+
+                # 3. GPU quota policy
+                # Quotas are integer GPU request counts, not physical reservations.
+                # max maps to the Capsule GlobalResourceQuota request limit.
+                # guaranteed and baseline describe policy targets.
+
+                gpuQuota:
+                  type: object
+                  required:
+                    - guaranteed
+                    - max
+                  properties:
+                    guaranteed:
+                      type: integer
+                      minimum: 0
+                    max:
+                      type: integer
+                      minimum: 0
+                    baseline:
+                      type: integer
+                      minimum: 0
+
+                  x-kubernetes-validations:
+                    - rule: "self.guaranteed <= self.max"
+                      message: "guaranteed must not exceed max"
+                    - rule: "!has(self.baseline) || self.guaranteed <= self.baseline"
+                      message: "baseline must not be smaller than guaranteed"
+                    - rule: "!has(self.baseline) || self.baseline <= self.max"
+                      message: "baseline must not exceed max"
+
+                # 4. Priority and fair-share policy
+                # These fields define policy inputs, not enforcement guarantees.
+
+                priority:
+                  type: integer
+                  minimum: 0
+                  default: 0
+
+                fairShare:
+                  type: object
+                  properties:
+                    weight:
+                      type: integer
+                      minimum: 1
+                      default: 1
+
+                # 5. Borrow and reclaim policy
+                # Defines whether unused capacity may be borrowed or reclaimed.
+
+                borrowing:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: false
+                    reclaimable:
+                      type: boolean
+                      default: false
+
+                # 6. GPU isolation policy
+                # TPC counts, HBM bytes and time-share weights are separate units.
+                # Schema validation only; hardware isolation is not enforced here.
+
+                isolation:
+                  type: object
+                  properties:
+
+                    tpc:
+                      type: object
+                      required:
+                        - guaranteed
+                        - max
+                      properties:
+                        guaranteed:
+                          type: integer
+                          minimum: 0
+                        max:
+                          type: integer
+                          minimum: 0
+
+                      x-kubernetes-validations:
+                        - rule: "self.guaranteed <= self.max"
+                          message: "TPC guaranteed exceeds max"
+
+                    hbm:
+                      type: object
+                      required:
+                        - guaranteedBytes
+                        - maxBytes
+                      properties:
+                        guaranteedBytes:
+                          type: integer
+                          format: int64
+                          minimum: 0
+                        maxBytes:
+                          type: integer
+                          format: int64
+                          minimum: 0
+
+                      x-kubernetes-validations:
+                        - rule: "self.guaranteedBytes <= self.maxBytes"
+                          message: "HBM guaranteed exceeds max"
+
+                    timeShareWeight:
+                      type: integer
+                      minimum: 1
+
+                    isolationGrade:
+                      type: string
+                      enum:
+                        - ComputeSpatial
+                        - ComputeAndMemoryCapacity
+                        - HardwareDedicated
+
+            # 7. Policy status
+            # observedGeneration tracks the processed policy generation.
+            # Applied indicates Capsule GPU quota synchronization, not physical isolation.
+            # Full lifecycle and orphan handling are outside this schema.
+
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+
+                observedGeneration:
+                  type: integer
+                  format: int64
+
+                appliedGpuQuota:
+                  type: integer
+                  minimum: 0
+
+                reason:
+                  type: string

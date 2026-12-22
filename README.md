@@ -74,7 +74,7 @@ Source-file fingerprints and verified revisions are documented in [provenance](d
 
 ## Performance evaluation
 
-Performance indicators (for example, multi-tenant operating cost) were measured separately with an evaluation tool that runs a baseline configuration and a multi-tenant shared-allocation configuration under the same workloads and compares the results. The evaluation tool and the measurement records are managed outside this repository, and the limitations listed above still apply to this release.
+Performance indicators (for example, multi-tenant operating cost) were measured separately with an evaluation tool that runs a baseline configuration and a multi-tenant shared-allocation configuration under the same workloads and compares the results. The evaluation tool and the measurement records are managed outside this repository.
 
 ## License
 

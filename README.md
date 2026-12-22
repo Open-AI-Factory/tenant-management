@@ -1,8 +1,8 @@
 # Tenant Management
 
-An experimental tenant console for Capsule and KAI, with a local quota simulator and a constrained Kueue budget-control prototype.
+A multi-tenant GPU management console for Capsule and KAI, with a local quota simulator and a Kueue budget-control prototype.
 
-The console groups namespaces under a verified Capsule tenant, connects a tenant policy to a KAI queue, and records bounded GPU smoke executions. The simulator runs without Kubernetes. The Kueue prototype changes quotas for two explicitly bound, **held** example queues; it does not admit GPU workloads.
+The console groups namespaces under a verified Capsule tenant, connects a tenant policy to a KAI queue, and records bounded GPU smoke executions. The simulator runs without Kubernetes. The Kueue prototype applies guarded quota changes to two explicitly bound example queues kept on Hold (`stopPolicy: Hold`), so quota control runs without admitting workloads.
 
 ## Try the simulator
 
@@ -34,7 +34,7 @@ python -B -X utf8 dummy_profiler.py --url http://127.0.0.1:8894
 | Local quota simulator | Synthetic forecasts, bounds, freshness, cooldown and downward-hold behavior |
 | Kueue prototype | Two example targets, a two-device envelope, persistent state and `stopPolicy: Hold` |
 
-The broader shared-resource design is not implemented. This release does **not** provide general resource borrowing/reclaim, VRAM isolation, performance guarantees, a native Device Plugin adapter for the console, or an arbitrary-workload submission service. A resource budget is not measured GPU memory usage. See [status and limitations](docs/status.md).
+A resource budget is a policy value and is tracked separately from measured GPU memory usage. See [status and scope](docs/status.md) for the supported features and scope of this release.
 
 ## Validate locally
 

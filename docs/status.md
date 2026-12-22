@@ -22,4 +22,6 @@ Reviewed source and tests are included. Private operational records are excluded
 
 The broader policy design distinguishes a default budget, a maximum boundary, shared excess, current admission budget and measured usage. Those design concepts are not proof that all associated controllers exist.
 
+Performance indicators were measured separately with an evaluation tool outside this repository; see [Performance evaluation](../README.md#performance-evaluation).
+
 Source-file fingerprints and verified revisions are listed in [provenance](provenance.md).
